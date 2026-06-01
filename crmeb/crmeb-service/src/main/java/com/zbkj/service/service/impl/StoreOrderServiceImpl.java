@@ -243,38 +243,52 @@ public class StoreOrderServiceImpl extends ServiceImpl<StoreOrderDao, StoreOrder
     @Override
     public SystemWriteOffOrderResponse getWriteOffList(SystemWriteOffOrderSearchRequest request, PageParamRequest pageParamRequest) {
         LambdaQueryWrapper<StoreOrder> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        String where = " is_del = 0 and shipping_type = 2";
-        //时间
+
+        Map<String, Object> params = new HashMap<>();
         if (!StringUtils.isBlank(request.getDateLimit())) {
             DateLimitUtilVo dateLimit = CrmebDateUtil.getDateLimit(request.getDateLimit());
-            where += " and (create_time between '" + dateLimit.getStartTime() + "' and '" + dateLimit.getEndTime() + "' )";
+            params.put("startTime", dateLimit.getStartTime());
+            params.put("endTime", dateLimit.getEndTime());
         }
-
         if (!StringUtils.isBlank(request.getKeywords())) {
-            where += " and (real_name like '%"+ request.getKeywords() +"%' or user_phone = '"+ request.getKeywords() +"' or order_id = '" + request.getKeywords() + "' or id = '" + request.getKeywords() + "' )";
+            params.put("keywords", request.getKeywords());
         }
-
         if (request.getStoreId() != null && request.getStoreId() > 0) {
-            where += " and store_id = " + request.getStoreId();
+            params.put("storeId", request.getStoreId());
         }
 
         SystemWriteOffOrderResponse systemWriteOffOrderResponse = new SystemWriteOffOrderResponse();
-        BigDecimal totalPrice = dao.getTotalPrice(where);
+        BigDecimal totalPrice = dao.getTotalPrice(params);
         if (ObjectUtil.isNull(totalPrice)) {
             totalPrice = BigDecimal.ZERO;
         }
-        systemWriteOffOrderResponse.setOrderTotalPrice(totalPrice);   //订单总金额
+        systemWriteOffOrderResponse.setOrderTotalPrice(totalPrice);
 
-        BigDecimal refundPrice = dao.getRefundPrice(where);
+        BigDecimal refundPrice = dao.getRefundPrice(params);
         if (ObjectUtil.isNull(refundPrice)) {
             refundPrice = BigDecimal.ZERO;
         }
-        systemWriteOffOrderResponse.setRefundTotalPrice(refundPrice); //退款总金额
-        systemWriteOffOrderResponse.setRefundTotal(dao.getRefundTotal(where));  //退款总单数
+        systemWriteOffOrderResponse.setRefundTotalPrice(refundPrice);
+        systemWriteOffOrderResponse.setRefundTotal(dao.getRefundTotal(params));
 
         Page<StoreOrder> storeOrderPage = PageHelper.startPage(pageParamRequest.getPage(), pageParamRequest.getLimit());
 
-        lambdaQueryWrapper.apply(where);
+        lambdaQueryWrapper.eq(StoreOrder::getIsDel, false);
+        lambdaQueryWrapper.eq(StoreOrder::getShippingType, 2);
+        if (!StringUtils.isBlank(request.getDateLimit())) {
+            DateLimitUtilVo dateLimit = CrmebDateUtil.getDateLimit(request.getDateLimit());
+            lambdaQueryWrapper.between(StoreOrder::getCreateTime, dateLimit.getStartTime(), dateLimit.getEndTime());
+        }
+        if (!StringUtils.isBlank(request.getKeywords())) {
+            String kw = request.getKeywords();
+            lambdaQueryWrapper.and(w -> w.like(StoreOrder::getRealName, kw)
+                    .or().eq(StoreOrder::getUserPhone, kw)
+                    .or().eq(StoreOrder::getOrderId, kw)
+                    .or().eq(StoreOrder::getId, kw));
+        }
+        if (request.getStoreId() != null && request.getStoreId() > 0) {
+            lambdaQueryWrapper.eq(StoreOrder::getStoreId, request.getStoreId());
+        }
         lambdaQueryWrapper.orderByDesc(StoreOrder::getId);
         List<StoreOrder> storeOrderList = dao.selectList(lambdaQueryWrapper);
 
