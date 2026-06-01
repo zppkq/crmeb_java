@@ -42,8 +42,8 @@ import static com.google.common.collect.Lists.newArrayList;
 @ConfigurationProperties(prefix = "api.doc")
 public class SwaggerConfig{
 
-    //是否开启swagger，正式环境一般是需要关闭的，可根据springboot的多环境配置进行设置
-    Boolean swaggerEnabled = true;
+    @Value("${swagger.enabled:false}")
+    Boolean swaggerEnabled;
 
     @Autowired
     CrmebConfig crmebConfig;

@@ -20,6 +20,8 @@
                 and  u.brokerage_price >= #{min, jdbcType=DECIMAL}
             </if>
          GROUP  BY u.uid
-         order by total_brokerage ${sort}
+         order by total_brokerage
+         <if test="sort == 'asc'">ASC</if>
+         <if test="sort != 'asc'">DESC</if>
     </select>
 </mapper>

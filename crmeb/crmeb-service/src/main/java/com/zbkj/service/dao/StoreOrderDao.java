@@ -30,17 +30,17 @@ public interface StoreOrderDao extends BaseMapper<StoreOrder> {
     /**
      * 订单总金额
      */
-    BigDecimal getTotalPrice(String where);
+    BigDecimal getTotalPrice(Map<String, Object> params);
 
     /**
      * 退款总金额
      */
-    BigDecimal getRefundPrice(String where);
+    BigDecimal getRefundPrice(Map<String, Object> params);
 
     /**
      * 获取退款总单数
      */
-    Integer getRefundTotal(String where);
+    Integer getRefundTotal(Map<String, Object> params);
 
     List<StoreOrder> findFrontList(Map<String, Object> searchMap);
 
